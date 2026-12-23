@@ -80,8 +80,10 @@
   .part { padding: clamp(64px, 9vw, 136px) var(--gut); }
   .part h2 { font-size: clamp(34px, 5.4vw, 80px); line-height: 1; }
   .part > p { max-width: 36em; margin: 18px 0 36px; }
-  #model { position: relative; height: min(76svh, 720px); background: #f4f5f2; overflow: hidden; touch-action: pan-y; }
-  .tools { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  #model { position: relative; height: min(76svh, 720px); background: #e6e9e4; overflow: hidden; }
+  #model::before { content: "Загружается…"; position: absolute; inset: 0; display: grid; place-items: center; }
+  #model[data-ready]::before { content: none; } #model[data-failed]::before { content: "Модель не загрузилась. Обновите страницу."; }
+  .tools { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
   .tools button { min-height: 48px; padding: 0 20px; border: 0; background: var(--ink); color: var(--light); font-weight: 500; }
   .tools button[aria-pressed="true"] { background: var(--sun); color: #fff; }
   .white { background: #fff; }
@@ -143,11 +145,11 @@
 
   <section class="part" id="model-block">
     <h2>Покрутить в 3D</h2>
-    <p>Упрощённая модель: мебель показана блоками. Крутить пальцем или мышью, приближать двумя пальцами или колёсиком.</p>
-    <div id="model"><div class="tools">
-      <button type="button" id="btn-furn" aria-pressed="false">Мебель</button>
-      <button type="button" id="btn-low" aria-pressed="false">Срезать стены</button>
-    </div></div>
+    <p>Крутите пальцем или мышью. Стены, которые мешают смотреть, опускаются сами.</p>
+    <div class="tools" role="group" aria-label="Что показать">
+      <button type="button" data-view="all" aria-pressed="true">Вся квартира</button><button type="button" data-view="bed" aria-pressed="false">Спальня</button><button type="button" data-view="living" aria-pressed="false">Гостиная</button><button type="button" data-view="kitchen" aria-pressed="false">Кухня</button><button type="button" data-view="hall" aria-pressed="false">Прихожая</button><button type="button" data-view="bath" aria-pressed="false">Санузел</button>
+    </div>
+    <div id="model"></div>
   </section>
 
   <section class="part white" id="plans">
@@ -202,14 +204,12 @@
 </script>
 <script type="module">
   import { mount } from './model.js?v=%%VER%%';
-  const api = mount(document.getElementById('model'));
-  const toggle = (id, fn) => {
-    const b = document.getElementById(id);
-    b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); };
-  };
-  toggle('btn-furn', on => api.setFurniture(on));
-  toggle('btn-low', on => api.setLowWalls(on));
-  document.getElementById('btn-furn').click(); document.getElementById('btn-low').click();
+  // модель тяжёлая: грузим, когда до неё почти долистали
+  const el = document.getElementById('model'), views = document.querySelectorAll('[data-view]');
+  let api;
+  const start = () => api ??= mount(el);
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); start(); } }, { rootMargin: '600px' }).observe(el);
+  views.forEach(b => b.onclick = () => { views.forEach(x => x.setAttribute('aria-pressed', x === b)); start().go(b.dataset.view); });
 </script>
 </body>
 </html>

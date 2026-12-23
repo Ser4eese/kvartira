@@ -147,7 +147,7 @@ def room(rid, n, area, imgs, sw, text):
 
 def page():
     plans = "".join(f'<figure><img src="img/{f}.jpg" alt="{t}" loading="lazy"><figcaption>{t}</figcaption></figure>' for f, t in PLANS)
-    ver = str(int(os.path.getmtime(os.path.join(HERE, "model.js"))))
+    ver = str(int(max(os.path.getmtime(os.path.join(HERE, f)) for f in ("model.js", "flat.glb"))))
     out = TEMPLATE
     for k, v in dict(ROOMS="".join(room(*x) for x in ROOMS), SPOTS=spots(), PLANS=plans, SHOP=shopping(),
                      HOW="".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in HOW),
